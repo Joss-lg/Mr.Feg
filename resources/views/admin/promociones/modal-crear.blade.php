@@ -72,6 +72,9 @@
                             <button type="button" onclick="window.selectTipoPromo('descuento_fijo', 'Descuento fijo ($)', 'crear')" class="w-full px-5 py-3 text-left text-sm hover:bg-blue-50 font-semibold text-slate-700 hover:text-blue-700 transition-colors">Descuento fijo ($)</button>
                             <button type="button" onclick="window.selectTipoPromo('dos_por_uno', '2 x 1', 'crear')" class="w-full px-5 py-3 text-left text-sm hover:bg-blue-50 font-semibold text-slate-700 hover:text-blue-700 transition-colors">2 x 1</button>
                             <button type="button" onclick="window.selectTipoPromo('combo', 'Combo', 'crear')" class="w-full px-5 py-3 text-left text-sm hover:bg-blue-50 font-semibold text-slate-700 hover:text-blue-700 transition-colors">Combo</button>
+                            <button type="button" onclick="window.selectTipoPromo('regalo_por_monto', 'Regalo por Monto', 'crear')" class="w-full px-5 py-3 text-left text-sm hover:bg-blue-50 font-semibold text-slate-700 hover:text-blue-700 transition-colors">Regalo por Monto</button>
+                            <button type="button" onclick="window.selectTipoPromo('regalo_manual', 'Adivina el Peso', 'crear')" class="w-full px-5 py-3 text-left text-sm hover:bg-blue-50 font-semibold text-slate-700 hover:text-blue-700 transition-colors">Adivina el Peso</button>
+                            <button type="button" onclick="window.selectTipoPromo('combo_fijo', 'Combo Fijo', 'crear')" class="w-full px-5 py-3 text-left text-sm hover:bg-blue-50 font-semibold text-slate-700 hover:text-blue-700 transition-colors">Combo Fijo</button>
                         </div>
                     </div>
                     

@@ -106,7 +106,7 @@ class PromocionController extends Controller
     $request->validate([
         'nombre'          => 'required|string|max:255',
         'descripcion'     => 'nullable|string|max:500',
-        'tipo_promocion'  => 'required|in:descuento_fijo,porcentaje,dos_por_uno,combo',
+        'tipo_promocion'  => 'required|in:descuento_fijo,porcentaje,dos_por_uno,combo,combo_fijo,regalo_por_monto,regalo_manual',
         'valor_descuento' => 'required|numeric|min:0',
         'fecha_inicio'    => 'required|date',
         'fecha_fin'       => 'required|date|after_or_equal:fecha_inicio',
@@ -154,7 +154,7 @@ class PromocionController extends Controller
     $request->validate([
         'nombre' => 'required|string|max:255',
         'descripcion' => 'nullable|string',
-        'tipo_promocion' => 'required|in:descuento_fijo,porcentaje,dos_por_uno,combo',
+        'tipo_promocion' => 'required|in:descuento_fijo,porcentaje,dos_por_uno,combo,combo_fijo,regalo_por_monto,regalo_manual',
         'valor_descuento' => 'required|numeric|min:0',
         'fecha_inicio' => 'required|date',
         'fecha_fin' => 'required|date|after_or_equal:fecha_inicio',

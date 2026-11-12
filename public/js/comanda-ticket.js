@@ -205,12 +205,34 @@
                     <button type="button" onclick="eliminarItemFila(this); event.stopPropagation();" class="hidden btn-control-eliminar w-8 h-8 rounded-[8px] text-red-500 bg-red-500/10 border border-red-500/20 hover:bg-red-500 hover:text-white transition-all flex items-center justify-center outline-none">
                         <i class="fas fa-trash-alt text-[10px]"></i>
                     </button>
+                    <button type="button" onclick="darGratis('${itemId}'); event.stopPropagation();" class="hidden btn-dar-gratis w-8 h-8 rounded-[8px] text-emerald-600 bg-emerald-500/10 border border-emerald-500/20 hover:bg-emerald-500 hover:text-white transition-all flex items-center justify-center outline-none" title="Dar gratis">
+                        🎁
+                    </button>
                 </div>
             </div>
         `;
 
         listaTicket.insertAdjacentHTML('beforeend', itemHTML);
         ticketSubtotal += precioUnitario;
+
+        // Auto-gratis para regalo_por_monto: si el umbral ya estaba
+        // cumplido ANTES de agregar este item y el producto coincide,
+        // lo marcamos gratis de inmediato sin esperar que el mesero toque 🎁.
+        if (window._promoRegalo && window._promoRegalo.productoId === id) {
+            const subtotalSinEsteItem = ticketSubtotal - precioUnitario;
+            if (subtotalSinEsteItem >= window._promoRegalo.umbral && precioUnitario > 0) {
+                ticketSubtotal -= precioUnitario;
+                const nuevoItem = document.getElementById(itemId);
+                if (nuevoItem) {
+                    nuevoItem.dataset.precio = '0';
+                    nuevoItem.querySelector('.precio-platillo').innerText = '$0.00';
+                    const btnGratis = nuevoItem.querySelector('.btn-dar-gratis');
+                    if (btnGratis) { btnGratis.classList.add('hidden'); btnGratis.classList.remove('flex'); }
+                }
+                if (typeof mostrarExito === 'function') mostrarExito('🎉 ¡Papas agregadas GRATIS!');
+            }
+        }
+
         actualizarTotales();
         seleccionarItem(itemId);
         listaTicket.parentElement.scrollTop = listaTicket.parentElement.scrollHeight;
@@ -377,11 +399,47 @@
         window.propinaGlobal = 0;
     }
 
+    window.darGratis = function (itemId) {
+        const item = document.getElementById(itemId);
+        if (!item) return;
+        const precio = parseFloat(item.dataset.precio) || 0;
+        const cantidad = parseInt(item.dataset.cantidad, 10) || 1;
+        ticketSubtotal -= precio * cantidad;
+        item.dataset.precio = '0';
+        item.querySelector('.precio-platillo').innerText = '$0.00';
+        item.querySelector('.btn-dar-gratis').classList.add('hidden');
+        item.querySelector('.btn-dar-gratis').classList.remove('flex');
+        actualizarTotales();
+        if (typeof mostrarExito === 'function') mostrarExito('¡Producto marcado como GRATIS! 🎁');
+    };
+
     window.actualizarTotales = function () {
         const descuento2x1Monto = calcularDescuento2x1Monto();
         const descuentoComboMonto = calcularDescuentoComboMonto();
         const subtotalTras2x1 = Math.max(0, ticketSubtotal - descuento2x1Monto - descuentoComboMonto);
-        const subtotalConDescuento = Math.max(0, subtotalTras2x1 - (subtotalTras2x1 * (descuentoPorcentaje / 100)));
+        const descuentoPctMonto = subtotalTras2x1 * (descuentoPorcentaje / 100);
+        const subtotalConDescuento = Math.max(0, subtotalTras2x1 - descuentoPctMonto);
+        const totalDescuento = descuento2x1Monto + descuentoComboMonto + descuentoPctMonto;
+
+        // Fila de descuento: muestra el monto total descontado si hay alguno
+        const filaDesc = document.getElementById('filaDescuento');
+        const txtDesc  = document.getElementById('txtDescuento');
+        const lblDesc  = document.getElementById('lblDescuentoNombre');
+        if (filaDesc && txtDesc) {
+            if (totalDescuento > 0) {
+                filaDesc.classList.remove('hidden');
+                filaDesc.classList.add('flex');
+                txtDesc.innerText = '-$' + totalDescuento.toFixed(2);
+                if (lblDesc) {
+                    if (comboActivo && comboNombre) lblDesc.textContent = comboNombre;
+                    else if (promocion2x1Activa && promocion2x1Nombre) lblDesc.textContent = promocion2x1Nombre;
+                    else lblDesc.textContent = 'Descuento';
+                }
+            } else {
+                filaDesc.classList.add('hidden');
+                filaDesc.classList.remove('flex');
+            }
+        }
 
         /* IVA_BLOCK_START — iva_comanda_ticket_js
         // --- AJUSTE: IVA habilitable desde configuración global ---
@@ -393,7 +451,7 @@
         IVA_BLOCK_END */
         const iva = 0; // IVA desactivado
         window.totalComandaSinPropina = subtotalConDescuento;
-        document.getElementById('txtSubtotal').innerText = '$' + subtotalConDescuento.toFixed(2);
+        document.getElementById('txtSubtotal').innerText = '$' + ticketSubtotal.toFixed(2);
         const txtIvaEl = document.getElementById('txtIva'); if (txtIvaEl) txtIvaEl.innerText = '$0.00';
 
         // Si tienes un elemento visual para renderizar el monto de la propina, lo actualizamos aquí:
@@ -430,6 +488,49 @@
         }
 
         actualizarVistaTotal();
+
+        // ── Promo: regalo_por_monto (Miércoles $249+) ─────────────────
+        let bannerRegalo = document.getElementById('banner-promo-regalo');
+        if (window._promoRegalo) {
+            if (!bannerRegalo) {
+                bannerRegalo = document.createElement('div');
+                bannerRegalo.id = 'banner-promo-regalo';
+                bannerRegalo.className = 'w-full rounded-[14px] border px-4 py-3 text-sm font-bold flex items-center justify-between gap-3 mt-1';
+                const lista = document.getElementById('listaTicket');
+                if (lista && lista.parentElement) lista.parentElement.insertBefore(bannerRegalo, lista);
+            }
+            const umbral = window._promoRegalo.umbral;
+            if (ticketSubtotal >= umbral) {
+                bannerRegalo.className = bannerRegalo.className.replace(/border-\S+/g, '').trim();
+                bannerRegalo.className += ' border-emerald-300 bg-emerald-50 text-emerald-700';
+                bannerRegalo.innerHTML = `<span>🎉 ¡Papas gratis desbloqueadas! Agrega las papas al ticket.</span>`;
+            } else {
+                const falta = (umbral - ticketSubtotal).toFixed(2);
+                bannerRegalo.className = bannerRegalo.className.replace(/border-\S+/g, '').trim();
+                bannerRegalo.className += ' border-blue-200 bg-blue-50 text-blue-600';
+                bannerRegalo.innerHTML = `<span>🎁 Falta <b>$${falta}</b> para papas gratis</span>`;
+            }
+        } else if (bannerRegalo) {
+            bannerRegalo.remove();
+        }
+
+        // ── Promo: regalo_manual (Jueves) y regalo_por_monto (Miércoles) ──
+        const umbralAlcanzado = window._promoRegalo && ticketSubtotal >= window._promoRegalo.umbral;
+        document.querySelectorAll('#listaTicket .ticket-item').forEach(item => {
+            const btn = item.querySelector('.btn-dar-gratis');
+            if (!btn) return;
+            const pid = parseInt(item.dataset.productoId, 10);
+            const estaGratis = parseFloat(item.dataset.precio) === 0;
+            const esRegaloManual   = !estaGratis && window._promoRegaloManual && window._promoRegaloManual.productIds.includes(pid);
+            const esRegaloPorMonto = !estaGratis && umbralAlcanzado && window._promoRegalo.productoId === pid;
+            if (esRegaloManual || esRegaloPorMonto) {
+                btn.classList.remove('hidden');
+                btn.classList.add('flex');
+            } else {
+                btn.classList.add('hidden');
+                btn.classList.remove('flex');
+            }
+        });
     };
 
     /**
@@ -475,6 +576,10 @@
         ticketSubtotal = 0; descuentoPorcentaje = 0; notaGeneral = '';
         promocion2x1Activa = false; promocion2x1Nombre = '';
         comboActivo = false; comboNombre = ''; comboProductoIds = []; comboMonto = 0;
+        window._promoRegalo = null;
+        window._promoRegaloManual = null;
+        const bannerRegalo = document.getElementById('banner-promo-regalo');
+        if (bannerRegalo) bannerRegalo.remove();
         window.propinaGlobal = 0; // <--- Reseteamos la propina al limpiar el ticket
         
         const txtPropina = document.getElementById('txtPropina');

@@ -77,6 +77,11 @@
             <span class="text-[10px] font-medium text-slate-500 group-hover:text-slate-800 transition-colors">Traspaso</span>
         </button>
 
+        <button type="button" onclick="mostrarPromociones()" class="col-span-2 flex items-center justify-center gap-2 p-3 rounded-[16px] bg-white border border-slate-200 hover:bg-amber-50 hover:border-amber-400/50 hover:shadow-md transition-all duration-150 active:scale-95 group shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/50">
+            <i class="fas fa-tags text-slate-500 group-hover:text-amber-500 text-sm transition-colors duration-150"></i>
+            <span class="text-[10px] font-medium text-slate-500 group-hover:text-slate-800 transition-colors">Promociones</span>
+        </button>
+
 {{-- Tipo Pedido / Cliente (Escritorio) - Solo aparece si es mesa temporal de Llevar o Domicilio --}}
 @php
     $esMesaVirtual = \Illuminate\Support\Str::startsWith(strtoupper($mesa->numero), ['DOM', 'LLEVAR']);
@@ -178,6 +183,10 @@
         <button type="button" onclick="imprimirPrecuenta()"
             class="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-[11px] font-bold text-slate-800 shadow-sm active:scale-95 whitespace-nowrap">
             <i class="fas fa-receipt text-blue-500 text-[10px]"></i> Precuenta
+        </button>
+        <button type="button" onclick="mostrarPromociones()"
+            class="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-[11px] font-bold text-amber-600 shadow-sm active:scale-95 whitespace-nowrap">
+            <i class="fas fa-tags text-[10px]"></i> Promos
         </button>
         <button type="button" onclick="limpiarTicket()"
             class="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-[11px] font-bold text-red-500 shadow-sm active:scale-95 whitespace-nowrap">
@@ -383,6 +392,11 @@
 @php /* IVA_BLOCK_START — iva_sidebar_display
         <div id="txtIva">IVA $0.00</div>
         IVA_BLOCK_END */ @endphp
+
+        <div id="filaDescuento" class="hidden flex justify-between items-center mb-1">
+            <span class="text-xs md:text-[11px] text-rose-500 font-medium flex items-center gap-1"><i class="fas fa-tags text-[9px]"></i> <span id="lblDescuentoNombre">Descuento</span></span>
+            <span class="text-[13px] md:text-[12px] font-bold text-rose-500" id="txtDescuento">-$0.00</span>
+        </div>
 
         <div class="flex justify-between items-center mb-4">
             <span class="text-xs md:text-[11px] text-slate-500 font-medium">Propina</span>

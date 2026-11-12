@@ -294,7 +294,21 @@
 <div id="modalPromociones" class="modal-overlay hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm">
     <div class="modal-sheet w-full sm:max-w-md max-h-[92vh] overflow-y-auto hide-scroll rounded-t-[28px] sm:rounded-3xl bg-slate-50 border border-slate-200 p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 shadow-2xl">
         <div class="sm:hidden w-10 h-1.5 rounded-full bg-slate-200 mx-auto mb-4"></div>
-        <!-- Contenido de promociones -->
+        <div class="flex items-center justify-between mb-5">
+            <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-xl bg-amber-500 shadow-md shadow-amber-500/20 flex items-center justify-center">
+                    <i class="fas fa-tags text-white text-xs"></i>
+                </span>
+                <div>
+                    <p class="text-[9px] uppercase tracking-widest text-amber-500 font-bold">Ofertas del día</p>
+                    <h2 class="text-xl font-black text-[var(--text-main)] tracking-tight">Promociones</h2>
+                </div>
+            </div>
+            <button type="button" onclick="cerrarModal('modalPromociones')" class="w-9 h-9 -m-1 rounded-xl bg-white border border-slate-200 text-slate-400 flex items-center justify-center hover:rotate-90 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-500 transition-all duration-300">
+                <i class="fas fa-times text-lg"></i>
+            </button>
+        </div>
+        <div id="listaPromocionesMesero" class="flex flex-col gap-3"></div>
     </div>
 </div>
 

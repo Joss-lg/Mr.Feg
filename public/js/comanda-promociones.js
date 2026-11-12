@@ -41,6 +41,9 @@
                 const valor = promo.tipo_promocion === 'porcentaje' ? `${parseInt(promo.valor_descuento, 10)}%`
                     : promo.tipo_promocion === 'descuento_fijo' ? `$${parseFloat(promo.valor_descuento).toFixed(2)}`
                     : promo.tipo_promocion === 'dos_por_uno' ? '2x1'
+                    : promo.tipo_promocion === 'regalo_por_monto' ? `+$${parseFloat(promo.valor_descuento).toFixed(0)} → 🎁`
+                    : promo.tipo_promocion === 'regalo_manual' ? '🎁 Gratis'
+                    : promo.tipo_promocion === 'combo_fijo' ? 'Combo Fijo'
                     : 'Combo';
 
                 const promoAttr = JSON.stringify(promo).replace(/"/g, '&quot;');
@@ -87,6 +90,52 @@
             mostrarExito(`Promoción "${promo.nombre}" activada: cada 2 unidades del mismo platillo, la segunda es gratis.`);
             cerrarModal('modalPromociones');
 
+        } else if (promo.tipo_promocion === 'combo_fijo') {
+            // Combo de precio fijo: auto-agrega todos los productos vinculados
+            // al ticket (con su variante más pequeña si tienen varias) y aplica
+            // el descuento como combo para que el total sea el precio pactado.
+            if (!Array.isArray(promo.producto_ids) || promo.producto_ids.length === 0) {
+                mostrarError(`"${promo.nombre}" no tiene productos vinculados.`);
+                return;
+            }
+            promo.producto_ids.forEach(rawId => {
+                const id  = Number(rawId);
+                const prod = productosDB.find(p => Number(p.id) === id);
+                if (!prod) return;
+
+                // Si tiene variantes, usar la más barata (ej: 500ML de frappes)
+                const variante = Array.isArray(prod.variantes) && prod.variantes.length > 0
+                    ? prod.variantes.reduce((min, v) => parseFloat(v.precio) < parseFloat(min.precio) ? v : min, prod.variantes[0])
+                    : null;
+
+                const nombre     = variante ? `${prod.nombre} (${variante.nombre})` : prod.nombre;
+                const precio     = variante ? parseFloat(variante.precio) : parseFloat(prod.precio || 0);
+                const categoria  = prod.categoria ? prod.categoria.nombre : 'Menú';
+                const varianteId = variante ? variante.id : null;
+
+                window._insertarItemEnTicket({
+                    id, nombre, precioUnitario: precio, categoria,
+                    arrayModificadores: [], sePorPeso: false,
+                    precioPor100g: 0, gramaje: null, varianteId
+                });
+            });
+
+            comboActivo      = true;
+            comboNombre      = promo.nombre;
+            comboProductoIds = promo.producto_ids.map(Number);
+            comboMonto       = parseFloat(promo.valor_descuento) || 0;
+            actualizarTotales();
+            const totalCombo = promo.producto_ids.reduce((sum, rawId) => {
+                const prod = productosDB.find(p => Number(p.id) === Number(rawId));
+                if (!prod) return sum;
+                const variante = Array.isArray(prod.variantes) && prod.variantes.length > 0
+                    ? prod.variantes.reduce((min, v) => parseFloat(v.precio) < parseFloat(min.precio) ? v : min, prod.variantes[0])
+                    : null;
+                return sum + (variante ? parseFloat(variante.precio) : parseFloat(prod.precio || 0));
+            }, 0) - comboMonto;
+            mostrarExito(`"${promo.nombre}" agregado. Total del combo: $${totalCombo.toFixed(0)}.`);
+            cerrarModal('modalPromociones');
+
         } else if (promo.tipo_promocion === 'combo') {
             // Antes esto activaba el combo exigiendo TODOS los productos
             // vinculados en el ticket. Ahora se abre un modal para que el
@@ -98,6 +147,30 @@
             }
             cerrarModal('modalPromociones');
             abrirModalSeleccionCombo(promo);
+
+        } else if (promo.tipo_promocion === 'regalo_por_monto') {
+            // Registra el umbral y el producto regalo; comanda-ticket.js
+            // lo evalúa en cada actualizarTotales().
+            window._promoRegalo = {
+                nombre:     promo.nombre,
+                umbral:     parseFloat(promo.valor_descuento) || 0,
+                productoId: Array.isArray(promo.producto_ids) ? promo.producto_ids[0] : null,
+            };
+            actualizarTotales();
+            const umbralFmt = `$${(window._promoRegalo.umbral).toFixed(0)}`;
+            mostrarToast(`Promoción "${promo.nombre}" activa: gasta ${umbralFmt} y recibe tu regalo.`, 'info');
+            cerrarModal('modalPromociones');
+
+        } else if (promo.tipo_promocion === 'regalo_manual') {
+            // Activa el modo "Adivina el peso": aparece botón Dar Gratis
+            // en cada postre del ticket. No aplica descuento automático.
+            window._promoRegaloManual = {
+                nombre:     promo.nombre,
+                productIds: Array.isArray(promo.producto_ids) ? promo.producto_ids : [],
+            };
+            actualizarTotales();
+            mostrarToast(`"${promo.nombre}" activada: usa el botón 🎁 en el ticket para dar un postre gratis.`, 'info');
+            cerrarModal('modalPromociones');
 
         } else {
             mostrarError(`No se reconoce el tipo de promoción de "${promo.nombre}".`);
@@ -147,6 +220,33 @@
         const modal = document.getElementById('modalSeleccionCombo');
         modal.classList.remove('hidden'); modal.classList.add('flex');
     }
+
+    // Auto-activación al cargar: si hoy hay una promo regalo_por_monto,
+    // se activa sola sin que el mesero tenga que abrir el modal.
+    document.addEventListener('DOMContentLoaded', function () {
+        const ruta = config.rutas && config.rutas.comandaPromociones;
+        if (!ruta) return;
+
+        fetch(ruta, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(r => r.json())
+            .then(data => {
+                if (!data.success || !Array.isArray(data.promociones)) return;
+                const promoAuto = data.promociones.find(p => p.tipo_promocion === 'regalo_por_monto');
+                if (!promoAuto) return;
+
+                window._promoRegalo = {
+                    nombre:     promoAuto.nombre,
+                    umbral:     parseFloat(promoAuto.valor_descuento) || 0,
+                    productoId: Array.isArray(promoAuto.producto_ids) ? Number(promoAuto.producto_ids[0]) : null,
+                };
+
+                // Toast discreto para que el mesero sepa que está activa
+                if (typeof mostrarToast === 'function') {
+                    mostrarToast(`🎁 Promo activa: ${promoAuto.nombre} — $${window._promoRegalo.umbral.toFixed(0)}+ = papas gratis`, 'info');
+                }
+            })
+            .catch(() => {}); // silencioso si falla
+    });
 
     window.confirmarSeleccionCombo = function () {
         const checks = document.querySelectorAll('#listaSeleccionCombo .chk-combo:checked');

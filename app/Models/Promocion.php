@@ -67,6 +67,15 @@ class Promocion extends Model
             'combo' =>
                 'Combo',
 
+            'regalo_por_monto' =>
+                'Regalo x Monto',
+
+            'regalo_manual' =>
+                'Adivina el Peso',
+
+            'combo_fijo' =>
+                'Combo Fijo',
+
             default =>
                 '-'
         };
