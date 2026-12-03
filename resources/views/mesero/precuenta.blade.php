@@ -232,13 +232,15 @@
         @endif
     </div>
 
-    {{-- QR de WhatsApp para hacer pedidos --}}
+    {{-- QR de WhatsApp para hacer pedidos (no se muestra en pedidos a domicilio) --}}
+    @if(!$mesa->esADomicilio())
     <div class="dashed-line" style="margin-top: 12px;"></div>
     <div class="text-center" style="margin-top: 8px; font-size: 12px; line-height: 1.4;">
         <img src="{{ asset('images/qr-whatsapp.jpg') }}" alt="QR WhatsApp" class="ticket-qr">
         <div class="font-bold" style="margin-top: 4px;">¡HAZ TU PEDIDO POR WHATSAPP!</div>
         <div style="font-size: 11px;">ESCANEA ESTE QR</div>
     </div>
+    @endif
 
     <script>
         // La impresión se maneja desde el modal del sistema.
